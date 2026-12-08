@@ -1,7 +1,7 @@
 <?php namespace Matth\EventStack\Events;
 
-use Matth\EventStack\Services\UsesRabbitMq;
 use Matth\EventStack\DTOs\ZabbixEventDto;
+use Matth\EventStack\Services\Common\UsesRabbitMq;
 
 class ZabbixRecoveryEvent
 {

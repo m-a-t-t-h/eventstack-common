@@ -1,4 +1,4 @@
-<?php namespace Matth\EventStack\Services;
+<?php namespace Matth\EventStack\Services\Common;
 
 use PhpAmqpLib\Wire\AMQPTable;
 use PhpAmqpLib\Message\AMQPMessage;
@@ -6,24 +6,33 @@ use PhpAmqpLib\Connection\AMQPStreamConnection;
 
 trait UsesRabbitMq
 {
-    private function _rabbitmq_connect()
+    private static function _rabbitmq_connect()
     {
-        $host  = $_ENV["RABBITMQ_HOST"];
-        $port  = $_ENV["RABBITMQ_PORT"];
-        $user  = $_ENV["RABBITMQ_USER"];
-        $pass  = $_ENV["RABBITMQ_PASSWORD"];
-        $vhost = $_ENV["RABBITMQ_VHOST"];
+        $host  = env("RABBITMQ_HOST");
+        $port  = env("RABBITMQ_PORT");
+        $user  = env("RABBITMQ_USER");
+        $pass  = env("RABBITMQ_PASSWORD");
+        $vhost = env("RABBITMQ_VHOST");
 
         $connection = new AMQPStreamConnection($host, $port, $user, $pass, $vhost);
 
         return $connection;
     }
 
-    function sendRabbitMqEvent($event, string $exchange, string $routing_label)
+    public static function sendRabbitMqEvent($event, string $exchange, string $routing_label, array $headers = [])
     {
-        $connection = $this->_rabbitmq_connect();
+        $connection = self::_rabbitmq_connect();
         $channel    = $connection->channel();
-        $msg        = new AMQPMessage(json_encode($event));
+
+        $msg = new AMQPMessage(
+            json_encode($event, JSON_THROW_ON_ERROR), [
+                'content_type'  => 'application/json',
+                'delivery_mode' => AMQPMessage::DELIVERY_MODE_PERSISTENT,
+            ]
+        );
+
+        $msg->set('application_headers', new AMQPTable($headers));
+
         $channel->basic_publish($msg, $exchange, $routing_label);
         $channel->close();
         $connection->close();
@@ -39,10 +48,16 @@ trait UsesRabbitMq
 
         $channel->basic_consume($stream,
             callback: function (AMQPMessage $message) use ($callback) {
-                $body = $message->getBody();
+                $headers = $message->get('application_headers')?->getNativeData() ?? [];
+                $payload    = $message->getBody();
                 try {
-                    $payload = json_decode($body, TRUE, 512, JSON_THROW_ON_ERROR);
-                    $callback($payload);
+
+                    // ---- Ensure the payload is json before decoding
+                    //
+                    if (array_key_exists("content_type", $headers) && $headers["content_type"] === "application/json") {
+                        $payload = json_decode($payload, TRUE, 512, JSON_THROW_ON_ERROR);
+                    }
+                    $callback($payload, $headers);
                     $message->ack();
                 }
                 catch (\Throwable $e) {
