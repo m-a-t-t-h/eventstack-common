@@ -1,0 +1,16 @@
+{
+  "name":     "m-a-t-t-h/eventstack-common",
+  "version":  "1.0",
+  "authors":  [
+    {
+      "name":  "Matt Hoskison",
+      "email": "matt@hoskison.uk"
+    }
+  ],
+  "require":  {},
+  "autoload": {
+    "psr-4": {
+      "Matth\\EventStack\\": "./src"
+    }
+  }
+}

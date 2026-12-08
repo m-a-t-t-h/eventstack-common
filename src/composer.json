@@ -1,0 +1,29 @@
+{
+    "name": "m-a-t-t-h/eventstack-common",
+    "autoload": {
+        "psr-4": {
+            "Matth\\EventStack\\": "./"
+        }
+    },
+    "authors": [
+        {
+            "name": "m-a-t-t-h",
+            "email": "matt@hoskison.uk"
+        }
+    ],
+    "require": {
+        "php": "^8.5",
+        "vlucas/phpdotenv": "^5.8",
+        "comlaude/laravel-amqp": "^2.3"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Matth\\EventStack\\EventStackCommonProvider"
+            ]
+        }
+    },
+    "require-dev": {
+        "laravel/laravel": "^13.11"
+    }
+}
