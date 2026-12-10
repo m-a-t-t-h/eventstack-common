@@ -1,0 +1,192 @@
+<?php namespace Matth\EventStack\Services\Common\RabbitMq;
+
+use ComLaude\Amqp\Facades\Amqp;
+use PhpAmqpLib\Exception\AMQPProtocolChannelException;
+
+class Queue extends RabbitMQ
+{
+    protected string $name;
+    protected string $queue_type = "classic";
+
+    public function __construct(string $name)
+    {
+        $this->name = $name;
+    }
+
+    public function exists(): bool
+    {
+        $exists = FALSE;
+        try {
+            $connection = $this->connect();
+            $channel    = $connection->channel();
+            $channel->queue_declare($this->name, TRUE);
+
+            $exists = TRUE;
+        }
+        catch (AMQPProtocolChannelException $e) {
+        }
+
+        if ($channel) $channel->close();
+        if ($connection) $connection->close();
+
+        return $exists;
+    }
+
+    public function delete(): bool
+    {
+        if (!$this->exists()) return FALSE;
+
+        try {
+            $connection = $this->connect();
+            $channel    = $connection->channel();
+            $channel->queue_delete($this->name);
+            $channel->close();
+
+            return TRUE;
+        }
+        finally {
+            $connection->close();
+        }
+    }
+
+    public function purge()
+    {
+        if (!$this->exists()) return FALSE;
+
+        try {
+            $connection = $this->connect();
+            $channel    = $connection->channel();
+            $channel->queue_purge($this->name);
+            $channel->close();
+
+            return TRUE;
+        }
+        finally {
+            $connection->close();
+        }
+    }
+
+    public function create(): bool
+    {
+        if ($this->exists()) return FALSE;
+
+        try {
+            $connection = $this->connect();
+            $channel    = $connection->channel();
+            $channel->queue_declare(
+                $this->name,
+                FALSE,
+                TRUE,
+                FALSE,
+                FALSE
+            );
+
+            $channel->close();
+
+            return TRUE;
+        }
+        finally {
+            $connection->close();
+        }
+    }
+
+    public function listen(callable $callback, ?array $filters=[]): bool
+    {
+        if (!$this->name) {
+            throw new \Exception("name not defined");
+        }
+
+        if (!$this->exists()) {
+            throw new \Exception("{$this->name} does not exist");
+        }
+
+        $verbose = false;
+
+        $args = [
+            'queue'            => $this->name,
+            'host'             => env("RABBITMQ_HOST"),
+            'port'             => env("RABBITMQ_PORT"),
+            'username'         => env("RABBITMQ_USER"),
+            'password'         => env("RABBITMQ_PASSWORD"),
+            'vhost'            => env("RABBITMQ_VHOST"),
+            'persistent'       => FALSE,
+            'queue_properties' => [
+                'x-queue-type' => ['S', $this->queue_type],
+            ],
+        ];
+
+        try {
+            Amqp::consume(function ($message) use ($callback, $args, $verbose, $filters) {
+
+                $properties  = $message->get_properties();
+                $headers     = $properties['application_headers'] ?? NULL;
+                $headers     = $headers instanceof \PhpAmqpLib\Wire\AMQPTable ? $headers->getNativeData() : (array)$headers;
+                $deliveryTag = $message->getDeliveryTag();
+                $body        = $message->body;
+
+                if ($headers) {
+                    if (array_key_exists("content_type", $headers) && $headers["content_type"] === "application/json") {
+                        $body = json_decode($body, TRUE);
+                    }
+
+                    // ---- If the headers specify a target and it's not this drone, do nothing
+                    //
+                    if (array_key_exists("target", $headers) && $headers["target"] !== trim(`hostname`)) {
+                        // print trim(`hostname`) . " is ignoring a message for [" . $headers["target"] . "]\n";
+                        return;
+                    }
+                }
+
+                if ($verbose) {
+                    print str_repeat("=", 80) . "\n";
+                    print "delivery_tag=" . $deliveryTag . "\n";
+                    foreach ($headers as $header => $value) {
+                        print "$header=$value\n";
+                    }
+                    print str_repeat("-", 80) . "\n";
+                }
+
+                if (count($filters)) {
+
+                    $msg_guid = $headers["guid"] ?? NULL;
+
+                    // ---- A guid filter is set by the listener, but no guid is set in the message headers
+                    //
+                    if (!$msg_guid) {
+                        return;
+                    }
+
+                    print_r($filters);
+
+                    // ---- A guid filter is set by the listener, but the message guid header does not match
+                    //
+                    if (!in_array($msg_guid, $filters)) return;
+                }
+
+                if (str_starts_with($body, '"') && str_ends_with($body, '"')) {
+                    // Remove spurious opening and closing quotes, inserted from ... somewhere
+                    $body = substr($body, 1, -1);
+                }
+
+                try {
+                    $callback($body, $headers);
+                }
+                catch (\Throwable $e) {
+                    print "ERROR in queue listener: " . $e->getMessage() . "\n";
+                    exit(1);
+                }
+                finally {
+                    Amqp::acknowledge($message, $args);
+                }
+            }, $args);
+        }
+        catch (\Throwable $e) {
+            print "ERROR: " . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n";
+            print $e->getCode() . "\n";
+            print get_class($e) . "\n";
+            exit(1);
+        }
+        return TRUE;
+
+    }
+}

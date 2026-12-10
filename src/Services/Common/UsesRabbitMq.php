@@ -2,19 +2,52 @@
 
 use PhpAmqpLib\Wire\AMQPTable;
 use PhpAmqpLib\Message\AMQPMessage;
+use PhpAmqpLib\Exception\AMQPIOException;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
+use PhpAmqpLib\Exception\AMQPConnectionClosedException;
 
 trait UsesRabbitMq
 {
-    private static function _rabbitmq_connect()
+
+
+    private static function _rabbitmq_connect($vhost = "")
     {
         $host  = env("RABBITMQ_HOST");
         $port  = env("RABBITMQ_PORT");
         $user  = env("RABBITMQ_USER");
         $pass  = env("RABBITMQ_PASSWORD");
-        $vhost = env("RABBITMQ_VHOST");
+        $vhost = $vhost ?: env("RABBITMQ_VHOST", "/");
 
-        $connection = new AMQPStreamConnection($host, $port, $user, $pass, $vhost);
+        try {
+            $connection = new AMQPStreamConnection($host, $port, $user, $pass, $vhost);
+        }
+        catch (AMQPIOException $e) {
+            print "ERROR: Could not connect to host [$host]:[$port]\n";
+            exit(1);
+        }
+        catch (AMQPConnectionClosedException $e) {
+            $msg = $e->getMessage();
+            print "ERROR: AMQPConnectionClosedException: $msg\n";
+            print $e->getCode() . "\n";
+            print get_class($e) . "\n";
+
+            switch ($e->getCode()) {
+                case 530:
+                    print "vhost [$vhost] not found\n";
+                    break;
+                case 403:
+                    print "authentication failed\n";
+                    break;
+            }
+
+            exit(1);
+        }
+        catch (\Throwable $e) {
+            print "ERROR: " . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n";
+            print $e->getCode() . "\n";
+            print get_class($e) . "\n";
+            exit(1);
+        }
 
         return $connection;
     }
@@ -24,14 +57,21 @@ trait UsesRabbitMq
         $connection = self::_rabbitmq_connect();
         $channel    = $connection->channel();
 
-        $msg = new AMQPMessage(
-            json_encode($event, JSON_THROW_ON_ERROR), [
-                'content_type'  => 'application/json',
-                'delivery_mode' => AMQPMessage::DELIVERY_MODE_PERSISTENT,
-            ]
-        );
-
-        $msg->set('application_headers', new AMQPTable($headers));
+        try {
+            $msg = new AMQPMessage(
+                json_encode($event, JSON_THROW_ON_ERROR), [
+                    'content_type'  => 'application/json',
+                    'delivery_mode' => AMQPMessage::DELIVERY_MODE_PERSISTENT,
+                ]
+            );
+            $msg->set('application_headers', new AMQPTable($headers));
+        }
+        catch (\Throwable $e) {
+            print "ERROR: " . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n";
+            print $e->getCode() . "\n";
+            print get_class($e) . "\n";
+            exit(1);
+        }
 
         $channel->basic_publish($msg, $exchange, $routing_label);
         $channel->close();
@@ -49,7 +89,7 @@ trait UsesRabbitMq
         $channel->basic_consume($stream,
             callback: function (AMQPMessage $message) use ($callback) {
                 $headers = $message->get('application_headers')?->getNativeData() ?? [];
-                $payload    = $message->getBody();
+                $payload = $message->getBody();
                 try {
 
                     // ---- Ensure the payload is json before decoding

@@ -14,4 +14,18 @@ class RabbitMqLog
             "timestamp_unix" => microtime(TRUE),
         ]);
     }
+
+    public static function guid(string $guid, string $msg, string $routing_key = "")
+    {
+        $hostname = trim(`hostname`);
+
+        self::sendRabbitMqEvent($msg, "x-eventstack-logs", $routing_key, [
+            "guid"           => $guid,
+            "originator"     => $hostname,
+            "timestamp_str"  => date("Y-m-d H:i:s T"),
+            "timestamp_unix" => microtime(TRUE),
+        ]);
+
+        return NULL;
+    }
 }
