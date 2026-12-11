@@ -15,9 +15,9 @@ class RabbitMqLog
         ]);
     }
 
-    public static function guid(string $guid, string $msg, string $routing_key = "")
+    public static function guid(string $guid, string $msg, string $routing_key = "", $override_origin = "")
     {
-        $hostname = trim(`hostname`);
+        $hostname = $override_origin ?: trim(`hostname`);
 
         self::sendRabbitMqEvent($msg, "x-eventstack-logs", $routing_key, [
             "guid"           => $guid,
