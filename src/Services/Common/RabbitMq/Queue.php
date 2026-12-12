@@ -118,6 +118,8 @@ class Queue extends RabbitMQ
         try {
             Amqp::consume(function ($message) use ($callback, $args, $verbose, $filters) {
 
+                print "-";
+
                 $properties  = $message->get_properties();
                 $headers     = $properties['application_headers'] ?? NULL;
                 $headers     = $headers instanceof \PhpAmqpLib\Wire\AMQPTable ? $headers->getNativeData() : (array)$headers;
@@ -132,7 +134,7 @@ class Queue extends RabbitMQ
                     // ---- If the headers specify a target and it's not this drone, do nothing
                     //
                     if (array_key_exists("target", $headers) && $headers["target"] !== trim(`hostname`)) {
-                        // print trim(`hostname`) . " is ignoring a message for [" . $headers["target"] . "]\n";
+                        print trim(`hostname`) . " is ignoring a message intended for [" . $headers["target"] . "]\n";
                         return;
                     }
                 }
@@ -153,10 +155,10 @@ class Queue extends RabbitMQ
                     // ---- A guid filter is set by the listener, but no guid is set in the message headers
                     //
                     if (!$msg_guid) {
+                        print trim(`hostname`) . " is ignoring a message with no guid in headers\n";
+                        print $body;
                         return;
                     }
-
-                    print_r($filters);
 
                     // ---- A guid filter is set by the listener, but the message guid header does not match
                     //
@@ -170,14 +172,25 @@ class Queue extends RabbitMQ
 
                 try {
                     $callback($body, $headers);
-                }
-                catch (\Throwable $e) {
-                    print "ERROR in queue listener: " . $e->getMessage() . "\n";
-                    exit(1);
-                }
-                finally {
                     Amqp::acknowledge($message, $args);
                 }
+                catch (\Throwable $e) {
+                    Amqp::acknowledge($message, $args);
+
+                    print "ERROR in queue listener: " . $e->getMessage() . "\n";
+                    print "\n";
+                    print "HEADERS\n";
+                    print str_repeat("=", 80) . "\n";
+                    foreach ($headers as $header => $value) {
+                        print "$header=$value\n";
+                    }
+                    print str_repeat("-", 80) . "\n";
+                    print "\n";
+                    print $body;
+                    print "\n";
+                    exit(1);
+                }
+
             }, $args);
         }
         catch (\Throwable $e) {

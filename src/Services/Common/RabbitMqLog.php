@@ -4,7 +4,7 @@ class RabbitMqLog
 {
     use UsesRabbitMq;
 
-    public static function log($msg, string $routing_key = "", string $guid = "")
+    public static function log($msg, string $routing_key = "", string $guid = ""): void
     {
         $msg = "[" . date("Ymd-His T") . "] " . trim(`hostname`) . ": " . $msg;
 
@@ -15,7 +15,7 @@ class RabbitMqLog
         ]);
     }
 
-    public static function guid(string $guid, string $msg, string $routing_key = "", $override_origin = "")
+    public static function guid(string $guid, string $msg, string $routing_key = "", $override_origin = ""): void
     {
         $hostname = $override_origin ?: trim(`hostname`);
 
@@ -26,6 +26,6 @@ class RabbitMqLog
             "timestamp_unix" => microtime(TRUE),
         ]);
 
-        return NULL;
+        print $msg . "\n";
     }
 }
