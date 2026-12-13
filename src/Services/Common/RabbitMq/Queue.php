@@ -177,7 +177,7 @@ class Queue extends RabbitMQ
                 catch (\Throwable $e) {
                     Amqp::acknowledge($message, $args);
 
-                    print "ERROR in queue listener: " . $e->getMessage() . "\n";
+                    print "ERROR in queue listener: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine() . "\n";
                     print "\n";
                     print "HEADERS\n";
                     print str_repeat("=", 80) . "\n";

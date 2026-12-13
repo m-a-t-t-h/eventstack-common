@@ -8,8 +8,6 @@ use PhpAmqpLib\Exception\AMQPConnectionClosedException;
 
 trait UsesRabbitMq
 {
-
-
     private static function _rabbitmq_connect($vhost = "")
     {
         $host  = env("RABBITMQ_HOST");
@@ -54,17 +52,23 @@ trait UsesRabbitMq
 
     public static function sendRabbitMqEvent($event, string $exchange, string $routing_label, array $headers = [])
     {
-        $connection = self::_rabbitmq_connect();
-        $channel    = $connection->channel();
-
         try {
-            $msg = new AMQPMessage(
-                json_encode($event, JSON_THROW_ON_ERROR), [
+            $connection = self::_rabbitmq_connect();
+            $channel    = $connection->channel();
+
+            $msg = new AMQPMessage(json_encode($event, JSON_THROW_ON_ERROR), [
                     'content_type'  => 'application/json',
                     'delivery_mode' => AMQPMessage::DELIVERY_MODE_PERSISTENT,
                 ]
             );
+
+            $headers["hostname"] = trim(`hostname`);
+            $headers["content_type"]  = "application/json";
+            $headers["content-type"]  = "application/json";
+            $headers["timestamp_str"] = date("Y-m-d H:i:s");
             $msg->set('application_headers', new AMQPTable($headers));
+
+            $channel->basic_publish($msg, $exchange, $routing_label);
         }
         catch (\Throwable $e) {
             print "ERROR: " . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n";
@@ -73,7 +77,6 @@ trait UsesRabbitMq
             exit(1);
         }
 
-        $channel->basic_publish($msg, $exchange, $routing_label);
         $channel->close();
         $connection->close();
     }
@@ -97,11 +100,15 @@ trait UsesRabbitMq
                     if (array_key_exists("content_type", $headers) && $headers["content_type"] === "application/json") {
                         $payload = json_decode($payload, TRUE, 512, JSON_THROW_ON_ERROR);
                     }
-                    $callback($payload, $headers);
+
+
+                    $callback(
+                        $payload,
+                        $headers);
                     $message->ack();
                 }
                 catch (\Throwable $e) {
-                    print "ERROR: Could not parse JSON: " . $e->getMessage() . "\n";
+                    print "ERROR: Could not parse JSON: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine() . "\n";
                     $message->nack(TRUE);
 
                     return;

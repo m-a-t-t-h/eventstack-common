@@ -1,5 +1,7 @@
 <?php namespace Matth\EventStack\Services\Common;
 
+use Illuminate\Support\Str;
+
 class RabbitMqLog
 {
     use UsesRabbitMq;
@@ -18,6 +20,12 @@ class RabbitMqLog
     public static function guid(string $guid, string $msg, string $routing_key = "", $override_origin = ""): void
     {
         $hostname = $override_origin ?: trim(`hostname`);
+
+        if (Str::startsWith($msg, "[") || Str::startsWith($msg, "{")) {
+        } else {
+            $msg = ["msg" => $msg];
+            $msg = json_encode($msg);
+        }
 
         self::sendRabbitMqEvent($msg, "x-eventstack-logs", $routing_key, [
             "guid"           => $guid,

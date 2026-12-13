@@ -1,12 +1,10 @@
-<?php
-
-namespace Matth\EventStack\Services\Common\RabbitMq;
+<?php namespace Matth\EventStack\Services\Common\RabbitMq;
 
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 
 class RabbitMQ
 {
-    public static function guid()
+    public static function generateGuid()
     {
         if (function_exists('com_create_guid') === TRUE)
             return trim(com_create_guid(), '{}');
