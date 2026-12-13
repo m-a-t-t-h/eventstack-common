@@ -133,8 +133,8 @@ class Queue extends RabbitMQ
 
                     // ---- If the headers specify a target and it's not this drone, do nothing
                     //
-                    if (array_key_exists("target", $headers) && $headers["target"] !== trim(`hostname`)) {
-                        print trim(`hostname`) . " is ignoring a message intended for [" . $headers["target"] . "]\n";
+                    if (array_key_exists("target", $headers) && $headers["target"] !== RabbitMQ::hostname()) {
+                        print RabbitMQ::hostname() . " is ignoring a message intended for [" . $headers["target"] . "]\n";
                         return;
                     }
                 }
@@ -155,7 +155,7 @@ class Queue extends RabbitMQ
                     // ---- A guid filter is set by the listener, but no guid is set in the message headers
                     //
                     if (!$msg_guid) {
-                        print trim(`hostname`) . " is ignoring a message with no guid in headers\n";
+                        print RabbitMQ::hostname() . " is ignoring a message with no guid in headers\n";
                         print $body;
                         return;
                     }

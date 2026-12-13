@@ -5,6 +5,7 @@ use PhpAmqpLib\Message\AMQPMessage;
 use PhpAmqpLib\Exception\AMQPIOException;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use PhpAmqpLib\Exception\AMQPConnectionClosedException;
+use Matth\EventStack\Services\Common\RabbitMq\RabbitMQ;
 
 trait UsesRabbitMq
 {
@@ -62,7 +63,7 @@ trait UsesRabbitMq
                 ]
             );
 
-            $headers["hostname"] = trim(`hostname`);
+            $headers["hostname"]      = RabbitMQ::hostname();
             $headers["content_type"]  = "application/json";
             $headers["content-type"]  = "application/json";
             $headers["timestamp_str"] = date("Y-m-d H:i:s");
