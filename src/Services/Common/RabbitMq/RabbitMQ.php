@@ -15,6 +15,7 @@ class RabbitMQ
     public static function generateGuid()
     {
         if (function_exists('com_create_guid') === TRUE)
+            /** @phpstan-ignore-next-line  */
             return trim(com_create_guid(), '{}');
 
         $data    = random_bytes(16);
