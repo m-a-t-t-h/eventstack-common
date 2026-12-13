@@ -1,9 +1,17 @@
 <?php namespace Matth\EventStack\Services\Common\RabbitMq;
 
+use Illuminate\Support\Facades\Cache;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 
 class RabbitMQ
 {
+    public static function hostname()
+    {
+        return Cache::remember("hostname", now()->addDay(), function (): string {
+            return trim(`hostname`);
+        });
+    }
+
     public static function generateGuid()
     {
         if (function_exists('com_create_guid') === TRUE)
