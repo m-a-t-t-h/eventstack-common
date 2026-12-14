@@ -30,12 +30,12 @@ class RabbitMqLog
         ]);
     }
 
-    public static function json(string $guid, array $array, string $routing_key = "", $override_origin = ""): void
+    public static function json(string $guid, array $array, string $routing_key = "", $override_origin = "", $exchange="x-eventstack-logs"): void
     {
         $hostname = $override_origin ?: RabbitMQ::hostname();
         $json     = json_encode($array);
 
-        self::sendRabbitMqEvent($json, "x-eventstack-logs", $routing_key, [
+        self::sendRabbitMqEvent($json, $exchange, $routing_key, [
             "guid"           => $guid,
             "originator"     => $hostname,
             "timestamp_str"  => date("Y-m-d H:i:s T"),
