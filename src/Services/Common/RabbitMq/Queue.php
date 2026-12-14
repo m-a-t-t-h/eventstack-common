@@ -1,5 +1,6 @@
 <?php namespace Matth\EventStack\Services\Common\RabbitMq;
 
+use PhpAmqpLib\Wire\AMQPTable;
 use ComLaude\Amqp\Facades\Amqp;
 use PhpAmqpLib\Exception\AMQPProtocolChannelException;
 
@@ -90,7 +91,7 @@ class Queue extends RabbitMQ
         }
     }
 
-    public function listen(callable $callback, ?array $filters=[]): bool
+    public function listen(callable $callback, ?array $filters = []): bool
     {
         if (!$this->name) {
             throw new \Exception("name not defined");
@@ -100,7 +101,7 @@ class Queue extends RabbitMQ
             throw new \Exception("{$this->name} does not exist");
         }
 
-        $verbose = false;
+        $verbose = FALSE;
 
         $args = [
             'queue'            => $this->name,
@@ -118,11 +119,9 @@ class Queue extends RabbitMQ
         try {
             Amqp::consume(function ($message) use ($callback, $args, $verbose, $filters) {
 
-                print "-";
-
                 $properties  = $message->get_properties();
                 $headers     = $properties['application_headers'] ?? NULL;
-                $headers     = $headers instanceof \PhpAmqpLib\Wire\AMQPTable ? $headers->getNativeData() : (array)$headers;
+                $headers     = $headers instanceof AMQPTable ? $headers->getNativeData() : (array)$headers;
                 $deliveryTag = $message->getDeliveryTag();
                 $body        = $message->body;
 
@@ -135,6 +134,7 @@ class Queue extends RabbitMQ
                     //
                     if (array_key_exists("target", $headers) && $headers["target"] !== RabbitMQ::hostname()) {
                         print RabbitMQ::hostname() . " is ignoring a message intended for [" . $headers["target"] . "]\n";
+
                         return;
                     }
                 }
@@ -157,6 +157,7 @@ class Queue extends RabbitMQ
                     if (!$msg_guid) {
                         print RabbitMQ::hostname() . " is ignoring a message with no guid in headers\n";
                         print $body;
+
                         return;
                     }
 
@@ -165,9 +166,11 @@ class Queue extends RabbitMQ
                     if (!in_array($msg_guid, $filters)) return;
                 }
 
-                if (str_starts_with($body, '"') && str_ends_with($body, '"')) {
-                    // Remove spurious opening and closing quotes, inserted from ... somewhere
-                    $body = substr($body, 1, -1);
+                if (is_string($body)) {
+                    if (str_starts_with($body, '"') && str_ends_with($body, '"')) {
+                        // Remove spurious opening and closing quotes, inserted from ... somewhere
+                        $body = substr($body, 1, -1);
+                    }
                 }
 
                 try {
@@ -186,7 +189,7 @@ class Queue extends RabbitMQ
                     }
                     print str_repeat("-", 80) . "\n";
                     print "\n";
-                    print $body;
+                    print_r($body);
                     print "\n";
                     exit(1);
                 }
@@ -197,8 +200,11 @@ class Queue extends RabbitMQ
             print "ERROR: " . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n";
             print $e->getCode() . "\n";
             print get_class($e) . "\n";
+            print "\n\n";
+            debug_print_backtrace();
             exit(1);
         }
+
         return TRUE;
 
     }

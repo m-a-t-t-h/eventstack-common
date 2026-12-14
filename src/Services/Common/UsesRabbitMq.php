@@ -53,22 +53,34 @@ trait UsesRabbitMq
 
     public static function sendRabbitMqEvent($event, string $exchange, string $routing_label, array $headers = [])
     {
+        $is_json = [];
         try {
-            $connection = self::_rabbitmq_connect();
-            $channel    = $connection->channel();
+            if (is_array($event)) {
+                $event = json_encode($event, JSON_THROW_ON_ERROR);
+            }
 
-            $msg = new AMQPMessage(json_encode($event, JSON_THROW_ON_ERROR), [
-                    'content_type'  => 'application/json',
-                    'delivery_mode' => AMQPMessage::DELIVERY_MODE_PERSISTENT,
-                ]
-            );
+            if (str_starts_with($event, "[") || str_starts_with($event, "{")) {
+                $headers["content_type"] = "application/json";
+                $is_json = ["content_type"=>"application/json"];
+            }
 
-            $headers["hostname"]      = RabbitMQ::hostname();
-            $headers["content_type"]  = "application/json";
-            $headers["content-type"]  = "application/json";
             $headers["timestamp_str"] = date("Y-m-d H:i:s");
+            if (array_key_exists("originator", $headers)) {
+                $headers["hostname"] = $headers["originator"];
+                unset($headers["originator"]);
+            }
+            else {
+                $headers["hostname"] = RabbitMQ::hostname();
+            }
+
+            $msg = new AMQPMessage($event, [
+                ...$is_json,
+                'delivery_mode' => AMQPMessage::DELIVERY_MODE_PERSISTENT,
+            ]);
             $msg->set('application_headers', new AMQPTable($headers));
 
+            $connection = self::_rabbitmq_connect();
+            $channel    = $connection->channel();
             $channel->basic_publish($msg, $exchange, $routing_label);
         }
         catch (\Throwable $e) {

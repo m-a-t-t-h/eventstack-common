@@ -7,6 +7,7 @@ class RabbitMQ
 {
     public static function hostname()
     {
+        return trim(`hostname`);
         return Cache::remember("hostname", now()->addDay(), function (): string {
             return trim(`hostname`);
         });
