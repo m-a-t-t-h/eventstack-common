@@ -105,7 +105,7 @@ class Queue extends RabbitMQ
 
         $verbose = FALSE;
 
-        $consumer_tag = trim(`hostname`) . ":queue:listen:" . rand(0, 9999999999);
+        $consumer_tag = trim(`hostname`) . ":queue:listen:" . posix_getpid();
         $args         = [
             'queue'            => $this->name,
             "consumer_tag"     => $consumer_tag,
