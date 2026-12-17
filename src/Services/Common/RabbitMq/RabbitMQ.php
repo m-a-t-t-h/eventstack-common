@@ -1,17 +1,9 @@
 <?php namespace Matth\EventStack\Services\Common\RabbitMq;
 
-use Illuminate\Support\Facades\Cache;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 
 class RabbitMQ
 {
-    public static function hostname()
-    {
-        return trim(`hostname`);
-        return Cache::remember("hostname", now()->addDay(), function (): string {
-            return trim(`hostname`);
-        });
-    }
 
     public static function generateGuid()
     {
@@ -25,6 +17,7 @@ class RabbitMQ
 
         return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
     }
+
 
     protected function connect()
     {

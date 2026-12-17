@@ -5,7 +5,6 @@ use PhpAmqpLib\Message\AMQPMessage;
 use PhpAmqpLib\Exception\AMQPIOException;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use PhpAmqpLib\Exception\AMQPConnectionClosedException;
-use Matth\EventStack\Services\Common\RabbitMq\RabbitMQ;
 
 trait UsesRabbitMq
 {
@@ -70,7 +69,7 @@ trait UsesRabbitMq
                 unset($headers["originator"]);
             }
             else {
-                $headers["hostname"] = RabbitMQ::hostname();
+                $headers["hostname"] = EventStack\EventStack::hostname();
             }
 
             $msg = new AMQPMessage($event, [

@@ -1,8 +1,6 @@
-<?php
+<?php namespace Matth\EventStack\DTOs;
 
-namespace Matth\EventStack\DTOs;
-
-class HeartbeatDTO extends DTO
+class HeartbeatDTO extends \Matth\EventStack\DTOs\DTO
 {
     public string $uptime_str;
     public float  $uptime_raw;

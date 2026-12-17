@@ -4,6 +4,7 @@ use PhpAmqpLib\Wire\AMQPTable;
 use ComLaude\Amqp\AmqpFactory;
 use ComLaude\Amqp\Facades\Amqp;
 use PhpAmqpLib\Exception\AMQPProtocolChannelException;
+use Matth\EventStack\Services\Common\EventStack\EventStack;
 
 class Queue extends RabbitMQ
 {
@@ -141,8 +142,8 @@ class Queue extends RabbitMQ
 
                 // ---- If the headers specify a target and it's not this drone, do nothing
                 //
-                if (array_key_exists("target", $headers) && $headers["target"] !== RabbitMQ::hostname()) {
-                    print RabbitMQ::hostname() . " is ignoring a message intended for [" . $headers["target"] . "]\n";
+                if (array_key_exists("target", $headers) && $headers["target"] !== EventStack::hostname()) {
+                    print EventStack::hostname() . " is ignoring a message intended for [" . $headers["target"] . "]\n";
 
                     return;
                 }
@@ -164,7 +165,7 @@ class Queue extends RabbitMQ
                 // ---- A guid filter is set by the listener, but no guid is set in the message headers
                 //
                 if (!$msg_guid) {
-                    print RabbitMQ::hostname() . " is ignoring a message with no guid in headers\n";
+                    print EventStack::hostname() . " is ignoring a message with no guid in headers\n";
                     print $body;
 
                     return;

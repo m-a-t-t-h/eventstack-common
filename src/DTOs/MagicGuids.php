@@ -16,7 +16,7 @@ class MagicGuids
     //
     // ---- Component 8000:     artisan eventstack:supervisor
     //
-    public const  SUPERVISOR_STARTED          = "01a256e1-06bd-72eb-8000-000000000001";
+    public const  SUPERVISOR                  = "01a256e1-06bd-72eb-8000-000000000001";
     public const  SUPERVISOR_INCOMING_REQUEST = "01a256e1-06bd-72eb-8000-000000000002";
     public const  SUPERVISOR_MISSING_GUID     = "01a256e1-06bd-72eb-8000-000000000003";
     public const  SUPERVISOR_WARNING          = "01a256e1-06bd-72FE-8000-000000000001";
@@ -48,4 +48,6 @@ class MagicGuids
 
     // ---- Component   8005:   eventstack-bridge-phonetrack
     //                  8006:   eventstack-bridge-websocketbroadcast
+    //                  8007:   eventstack-system-heartbeats
+    //                  8008:   eventstack-deployer-service
 }
