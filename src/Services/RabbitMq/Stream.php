@@ -1,7 +1,4 @@
-<?php
-
-namespace Matth\EventStack\Services\Common\RabbitMq;
-
+<?php namespace Matth\EventStack\Common\Services\RabbitMq;
 
 class Stream extends Queue
 {

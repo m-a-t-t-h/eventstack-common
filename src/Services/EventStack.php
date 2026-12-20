@@ -1,10 +1,10 @@
-<?php namespace Matth\EventStack\Services\Common\EventStack;
+<?php namespace Matth\EventStack\Common\Services;
 
 use Illuminate\Support\Facades\Cache;
-use Matth\EventStack\Services\Common\RabbitMqLog;
 
 class EventStack
 {
+    public const LOOP_INTERVAL       = 20;
     public const SERVICESTARTUP_INIT = "initialising";
     public const SERVICESTARTUP_FAIL = "failed";
     public const SERVICESTARTUP      = "started";
@@ -20,22 +20,30 @@ class EventStack
         });
     }
 
-    public static function logServiceStartup(string $service_guid, string $service, string $status, array $data = [])
+    public static function logPlacementRejected(string $service_guid, string $service_name, string $hostname)
     {
-        RabbitMqLog::json($service_guid, ["event" => "startup", "service" => $service, "status" => $status, ...$data]);
+        EventStack::logServiceStartup($service_guid, $service_name, "rejected", $hostname, [
+            "error" => "Placement of " . $service_name . " rejected on " . $hostname,
+        ]);
     }
 
-    public static function logServiceStartupFailure(string $service_guid, string $service, \Throwable $exception)
+    public static function logServiceStartup(string $service_guid, string $service, string $status, string $hostname, array $data = [])
+    {
+        RabbitMqLog::json($service_guid, ["event" => "startup", "service" => $service, "status" => $status, ...array_merge($data, ["drone" => $hostname])], override_origin: $hostname);
+    }
+
+    public static function logServiceStartupFailure(string $service_guid, string $service, \Throwable $exception, string $hostname)
     {
         RabbitMqLog::json($service_guid, [
             "event"     => "startup",
             "service"   => $service,
             "status"    => "failure",
+            "hostname"  => $hostname,
             "exception" => get_class($exception),
             "error"     => $exception->getMessage(),
             "file"      => $exception->getFile(),
             "line"      => $exception->getLine(),
-        ]);
+        ], override_origin: $hostname);
     }
 
     public static function generateGuid(): string

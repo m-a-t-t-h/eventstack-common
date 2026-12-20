@@ -1,12 +1,12 @@
-<?php namespace Matth\EventStack\Services\Common\EventStack;
+<?php namespace Matth\EventStack\Common\Services;
 
 use Illuminate\Console\Command;
-use Matth\EventStack\Exceptions\InvalidPlacementException;
-use Matth\EventStack\Services\Common\Models\ServicePlacements;
+use Matth\EventStack\Common\Models\ServicePlacements;
+use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
 
 class ArtisanListener extends Command
 {
-    use \Matth\EventStack\Services\Common\UsesRabbitMq;
+    use \Matth\EventStack\Common\Services\UsesRabbitMq;
 
     public string  $service_name;
     public string  $service_short_name;
@@ -45,11 +45,15 @@ class ArtisanListener extends Command
      */
     public function CanRunOn(string $hostname)
     {
-        $placement = ServicePlacements::where("hostname", $hostname)->where("service", $this->assert_service_name)->first();
+        $placement = ServicePlacements::where("hostname", $hostname)
+            ->where("service", $this->assert_service_name)
+            ->whereNull("shutdown_commanded")
+            ->first();
+
         if (!$placement) {
-            EventStack::logServiceStartup($this->assert_service_guid, $this->assert_service_name, EventStack::SERVICESTARTUP_FAIL, [
-                "reason"=>"not_scheduled"
-            ]);
+            EventStack::logServiceStartup($this->assert_service_guid, $this->assert_service_name, EventStack::SERVICESTARTUP_FAIL, $hostname, [
+                "reason" => "not_scheduled",
+            ],);
             throw new InvalidPlacementException($hostname, $this->assert_service_name);
         }
     }

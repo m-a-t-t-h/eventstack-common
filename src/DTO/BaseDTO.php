@@ -1,6 +1,6 @@
-<?php namespace Matth\EventStack\DTOs;
+<?php namespace Matth\EventStack\Common\DTO;
 
-class DTO
+class BaseDTO
 {
     public function toArray()
     {

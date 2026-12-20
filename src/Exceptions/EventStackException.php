@@ -1,4 +1,4 @@
-<?php namespace Matth\EventStack\Exceptions;
+<?php namespace Matth\EventStack\Common\Exceptions;
 
 class EventStackException extends \Exception
 {

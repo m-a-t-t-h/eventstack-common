@@ -1,10 +1,10 @@
-<?php namespace Matth\EventStack\Services\Common\RabbitMq;
+<?php namespace Matth\EventStack\Common\Services\RabbitMq;
 
 use PhpAmqpLib\Wire\AMQPTable;
 use ComLaude\Amqp\AmqpFactory;
 use ComLaude\Amqp\Facades\Amqp;
+use Matth\EventStack\Common\Services\EventStack;
 use PhpAmqpLib\Exception\AMQPProtocolChannelException;
-use Matth\EventStack\Services\Common\EventStack\EventStack;
 
 class Queue extends RabbitMQ
 {
@@ -93,23 +93,24 @@ class Queue extends RabbitMQ
         }
     }
 
-    public function listen(callable $callback, ?array $filters = [], $timeout = 0): bool
+    public function listen(callable $callback, ?array $filters = [], $timeout = 0, $invocation_id = ""): bool
     {
-
         if (!$this->name) {
             throw new \Exception("name not defined");
         }
-
         if (!$this->exists()) {
             throw new \Exception("{$this->name} does not exist");
         }
 
         $verbose = FALSE;
+        $argv    = $_SERVER['argv'];
+        $argv[0] = basename($argv[0]);
 
-        $consumer_tag = trim(`hostname`) . ":queue:listen:" . posix_getpid();
+        $f            = implode(' ', $argv);
+        $consumer_tag = trim(`hostname`) . ":" . $f . ":" . posix_getpid() . ($invocation_id ? ":$invocation_id" : "");
         $args         = [
             'queue'            => $this->name,
-            "consumer_tag"     => $consumer_tag,
+            "consumer_tag"     => $consumer_tag . ":", // RabbitMQ appends its own hex ID immediately after this value; the trailing colon disambiguates it
             'host'             => env("RABBITMQ_HOST"),
             'port'             => env("RABBITMQ_PORT"),
             'username'         => env("RABBITMQ_USER"),
@@ -119,10 +120,10 @@ class Queue extends RabbitMQ
         ];
 
         if ($timeout) {
-            $args["timeout"]    = $timeout;
-            $args["persistent"] = FALSE;
+            $args["timeout"] = $timeout;
+            $args["persistent"]   = FALSE;
 
-            print "Set timeout to $timeout seconds for consumer $consumer_tag\n";
+            print "Launched consumer $consumer_tag with timeout of $timeout\n";
         }
 
         $connection = AmqpFactory::create($args);

@@ -1,4 +1,4 @@
-<?php namespace Matth\EventStack\Services\Common;
+<?php namespace Matth\EventStack\Common\Services;
 
 use PhpAmqpLib\Wire\AMQPTable;
 use PhpAmqpLib\Message\AMQPMessage;
@@ -69,7 +69,7 @@ trait UsesRabbitMq
                 unset($headers["originator"]);
             }
             else {
-                $headers["hostname"] = EventStack\EventStack::hostname();
+                $headers["hostname"] = EventStack::hostname();
             }
 
             $msg = new AMQPMessage($event, [

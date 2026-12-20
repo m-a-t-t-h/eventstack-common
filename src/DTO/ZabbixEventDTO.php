@@ -1,6 +1,6 @@
-<?php namespace Matth\EventStack\DTOs;
+<?php namespace Matth\EventStack\Common\DTO;
 
-class ZabbixEventDto
+class ZabbixEventDTO
 {
     public string $class;
     public string $alert_subject;

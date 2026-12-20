@@ -1,4 +1,4 @@
-<?php namespace Matth\EventStack;
+<?php namespace Matth\EventStack\Common;
 
 use Illuminate\Support\ServiceProvider;
 
@@ -8,7 +8,8 @@ class EventStackCommonProvider extends ServiceProvider
     {
         if ($this->app->runningInConsole()) {
             $this->commands([
-                // @todo
+                \Matth\EventStack\Common\Commands\ServicePlacement::class,
+                \Matth\EventStack\Common\Commands\ServicesList::class,
             ]);
         }
     }

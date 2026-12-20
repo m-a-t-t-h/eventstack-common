@@ -1,4 +1,4 @@
-<?php namespace Matth\EventStack\Models;
+<?php namespace Matth\EventStack\Common\Models;
 
 use Illuminate\Database\Eloquent\Model;
 

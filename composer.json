@@ -1,16 +1,29 @@
 {
-  "name":     "m-a-t-t-h/eventstack-common",
-  "version":  "1.0",
-  "authors":  [
+  "name": "m-a-t-t-h/eventstack-common",
+  "autoload": {
+    "psr-4": {
+      "Matth\\EventStack\\Common\\": "./src"
+    }
+  },
+  "authors": [
     {
-      "name":  "Matt Hoskison",
+      "name": "m-a-t-t-h",
       "email": "matt@hoskison.uk"
     }
   ],
-  "require":  {},
-  "autoload": {
-    "psr-4": {
-      "Matth\\EventStack\\": "./src"
+  "require": {
+    "php": "^8.5",
+    "vlucas/phpdotenv": "^5.8",
+    "comlaude/laravel-amqp": "^2.3"
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "Matth\\EventStack\\Common\\EventStackCommonProvider"
+      ]
     }
+  },
+  "require-dev": {
+    "laravel/laravel": "^13.11"
   }
 }

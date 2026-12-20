@@ -1,6 +1,4 @@
-<?php
-
-namespace Matth\EventStack\DTOs;
+<?php namespace Matth\EventStack\Common\DTO;
 
 class MagicGuids
 {
@@ -16,20 +14,12 @@ class MagicGuids
     //
     // ---- Component 8000:     artisan eventstack:supervisor
     //
-    public const  SUPERVISOR                  = "01a256e1-06bd-72eb-8000-000000000001";
-    public const  SUPERVISOR_INCOMING_REQUEST = "01a256e1-06bd-72eb-8000-000000000002";
-    public const  SUPERVISOR_MISSING_GUID     = "01a256e1-06bd-72eb-8000-000000000003";
-    public const  SUPERVISOR_WARNING          = "01a256e1-06bd-72FE-8000-000000000001";
-    public const  SUPERVISOR_THROWABLE        = "01a256e1-06bd-72FF-8000-000000000001";
-
-
-    //
-    // ---- Component 8001:     artisan eventstack:listen:for-heartbeats
-    //
-    public const HEARTBEAT_LISTENER_STARTED   = "01a256e1-06bd-72eb-8001-000000000001";
-    public const HEARTBEAT                    = "01a256e1-06bd-72eb-8001-000000000002";
-    public const HEARTBEAT_RECEIVED           = "01a256e1-06bd-72eb-8001-000000000003";
-    public const HEARTBEAT_RECEIVED_NEW_DRONE = "01a256e1-06bd-72eb-8001-100000000003";
+    public const  SUPERVISOR                  = "01a256e1-06bd-72eb-8000-000000000000";
+    public const  SUPERVISOR_RESTARTING       = "01a256e1-06bd-72eb-8000-000000000001";
+    public const  SUPERVISOR_INCOMING_REQUEST = "01a256e1-06bd-72eb-8000-000000000010";
+    public const  SUPERVISOR_MISSING_GUID     = "01a256e1-06bd-72eb-8000-F00000000011";
+    public const  SUPERVISOR_WARNING          = "01a256e1-06bd-72FE-8000-F00000000000";
+    public const  SUPERVISOR_THROWABLE        = "01a256e1-06bd-72FF-8000-F00000000000";
 
     // ---- Component 8002:     artisan eventstack:listen:dump
     //
@@ -50,4 +40,5 @@ class MagicGuids
     //                  8006:   eventstack-bridge-websocketbroadcast
     //                  8007:   eventstack-system-heartbeats
     //                  8008:   eventstack-deployer-service
+    //                  8009:   eventstack-system-queuerunner
 }
