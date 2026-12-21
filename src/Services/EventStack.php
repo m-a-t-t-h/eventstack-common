@@ -1,14 +1,45 @@
 <?php namespace Matth\EventStack\Common\Services;
 
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
+use Matth\EventStack\Common\Models\ServicePlacements;
 
 class EventStack
 {
-    public const LOOP_INTERVAL       = 20;
-    public const SERVICESTARTUP_INIT = "initialising";
-    public const SERVICESTARTUP_FAIL = "failed";
-    public const SERVICESTARTUP      = "started";
+    public const LOOP_INTERVAL        = 20;
+    public const SERVICESTARTUP_INIT  = "initialising";
+    public const SERVICESTARTUP_FAIL  = "failed";
+    public const SERVICESTARTUP       = "started";
+    public const STATUS_RELOADING     = "reloading";
+    public const STATUS_REJECTED      = "rejected";
+    public const STATUS_SHUTTING_DOWN = "shutting-down";
+    public const STATUS_EXIT          = "exit";
 
+
+    /**
+     * Run a callback and redirect all it Log:: output to storage/logs/eventstack-$servicename.log
+     *
+     * @param string   $service_name
+     * @param callable $callback
+     *
+     * @return void
+     */
+    public static function redirectLogging(string $service_name, callable $callback)
+    {
+        //@unlink(storage_path("logs/eventstack-{$service_name}.log"));
+
+        $original_driver = Log::getDefaultDriver();
+        $channel         = $service_name . "_run_" . uniqid();
+        config(["logging.channels.{$channel}" => ['level' => 'debug', 'driver' => 'single', 'replace_placeholders' => TRUE, 'path' => storage_path("logs/eventstack-{$service_name}.log")]]);
+        Log::setDefaultDriver($channel);
+        Log::debug("");
+        Log::debug("Logging begins at " . date("Y-m-d H:i:s") . " for pid " . posix_getpid());
+
+        $callback();
+
+        Log::setDefaultDriver($original_driver);
+        Log::forgetChannel($channel);
+    }
 
     public static function hostname()
     {
@@ -25,15 +56,20 @@ class EventStack
         EventStack::logServiceStartup($service_guid, $service_name, "rejected", $hostname, [
             "error" => "Placement of " . $service_name . " rejected on " . $hostname,
         ]);
+        RabbitMqLog::json($service_guid, ["event" => "startup", "service" => $service, "status" => EventStack::STATUS_REJECTED, ...array_merge($data, ["drone" => $hostname])], override_origin: $hostname, exchange: "x-eventstack-service-status");
     }
 
     public static function logServiceStartup(string $service_guid, string $service, string $status, string $hostname, array $data = [])
     {
+        Log::info("ServiceStatus: [$service] on [$hostname] status [$status]");
+        ServicePlacements::where("hostname", $hostname)->where("service", $service)->update(["status" => $status]);
         RabbitMqLog::json($service_guid, ["event" => "startup", "service" => $service, "status" => $status, ...array_merge($data, ["drone" => $hostname])], override_origin: $hostname);
+        RabbitMqLog::json($service_guid, ["event" => "startup", "service" => $service, "status" => $status, ...array_merge($data, ["drone" => $hostname])], override_origin: $hostname, exchange: "x-eventstack-service-status");
     }
 
     public static function logServiceStartupFailure(string $service_guid, string $service, \Throwable $exception, string $hostname)
     {
+        ServicePlacements::where("hostname", $hostname)->where("service", $service)->update(["status" => EventStack::SERVICESTARTUP_FAIL]);
         RabbitMqLog::json($service_guid, [
             "event"     => "startup",
             "service"   => $service,
@@ -44,6 +80,10 @@ class EventStack
             "file"      => $exception->getFile(),
             "line"      => $exception->getLine(),
         ], override_origin: $hostname);
+
+
+        RabbitMqLog::json($service_guid, ["event" => "startup", "service" => $service, "status" => EventStack::SERVICESTARTUP_FAIL, ...array_merge(json_decode(json_encode($exception), true), ["drone" => $hostname])], override_origin: $hostname, exchange: "x-eventstack-service-status");
+
     }
 
     public static function generateGuid(): string

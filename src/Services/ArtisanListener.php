@@ -53,7 +53,10 @@ class ArtisanListener extends Command
         if (!$placement) {
             EventStack::logServiceStartup($this->assert_service_guid, $this->assert_service_name, EventStack::SERVICESTARTUP_FAIL, $hostname, [
                 "reason" => "not_scheduled",
-            ],);
+            ]);
+
+            ServicePlacements::where("hostname", $hostname)->where("service", $this->assert_service_name)->update(["shutdown_commanded" => null]);
+
             throw new InvalidPlacementException($hostname, $this->assert_service_name);
         }
     }
