@@ -9,7 +9,7 @@ class EventStack
     public const LOOP_INTERVAL        = 20;
     public const SERVICESTARTUP_INIT  = "initialising";
     public const SERVICESTARTUP_FAIL  = "failed";
-    public const SERVICESTARTUP       = "started";
+    public const SERVICESTARTUP       = "running";
     public const STATUS_RELOADING     = "reloading";
     public const STATUS_REJECTED      = "rejected";
     public const STATUS_SHUTTING_DOWN = "shutting-down";
@@ -82,7 +82,7 @@ class EventStack
         ], override_origin: $hostname);
 
 
-        RabbitMqLog::json($service_guid, ["event" => "startup", "service" => $service, "status" => EventStack::SERVICESTARTUP_FAIL, ...array_merge(json_decode(json_encode($exception), true), ["drone" => $hostname])], override_origin: $hostname, exchange: "x-eventstack-service-status");
+        RabbitMqLog::json($service_guid, ["event" => "startup", "service" => $service, "status" => EventStack::SERVICESTARTUP_FAIL, ...array_merge(json_decode(json_encode($exception), TRUE), ["drone" => $hostname])], override_origin: $hostname, exchange: "x-eventstack-service-status");
 
     }
 
