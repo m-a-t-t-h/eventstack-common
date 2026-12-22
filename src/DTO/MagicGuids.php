@@ -23,6 +23,7 @@ class MagicGuids
 
     // ---- Component 8002:     artisan eventstack:listen:dump
     //
+    public const LISTEN_DUMP         = "01a256e1-06bd-72eb-8002-000000000000";
     public const LISTEN_DUMP_STARTED = "01a256e1-06bd-72eb-8002-000000000001";
 
     // ---- Component 8003:     reports/AptPackages

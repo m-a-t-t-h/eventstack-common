@@ -8,7 +8,7 @@ class RabbitMQ
     public static function generateGuid()
     {
         if (function_exists('com_create_guid') === TRUE)
-            /** @phpstan-ignore-next-line  */
+            /** @phpstan-ignore-next-line */
             return trim(com_create_guid(), '{}');
 
         $data    = random_bytes(16);
@@ -18,6 +18,21 @@ class RabbitMQ
         return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
     }
 
+    public static function generateConsumerTag($invocation_id = NULL)
+    {
+        $argv    = $_SERVER['argv'];
+        $argv[0] = basename($argv[0]);
+        $f       = implode(' ', $argv);
+
+        $consumer_tag =
+            trim(`hostname`)
+            . ":" . $f
+            . ":" . posix_getpid()
+            . ($invocation_id ? ":$invocation_id" : "")
+            . ":";
+
+        return $consumer_tag;
+    }
 
     protected function connect()
     {

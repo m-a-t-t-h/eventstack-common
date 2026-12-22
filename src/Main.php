@@ -43,7 +43,7 @@ class Main
                 }
             }
             catch (Throwable $e) {
-                print "ERROR: Processing failed: " . $e->getMessage() . "\n";
+                print "ERROR (1): Processing failed: " . $e->getMessage() . "\n";
             }
         });
     }

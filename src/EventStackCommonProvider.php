@@ -8,9 +8,12 @@ class EventStackCommonProvider extends ServiceProvider
     {
         if ($this->app->runningInConsole()) {
             $this->commands([
+                \Matth\EventStack\Common\Commands\Dump::class,
                 \Matth\EventStack\Common\Commands\ServicePlacement::class,
                 \Matth\EventStack\Common\Commands\ServicesList::class,
             ]);
         }
+
+        // ---- Register listeners for queue:work
     }
 }

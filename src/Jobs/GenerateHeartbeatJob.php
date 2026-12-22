@@ -2,9 +2,13 @@
 
 use Matth\EventStack\Common\DTO\MagicGuids;
 use Illuminate\Foundation\Queue\Queueable;
+use Matth\EventStack\Common\DTO\HeartbeatDTO;
 use Matth\EventStack\Common\DTO\EventStackEvent;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Matth\EventStack\Common\Services\EventStack;
+use Matth\EventStack\Common\Services\ArtisanListener;
+use Matth\EventStack\System\Heartbeats\HeartbeatGuids;
+
 /**
  *
  */
@@ -62,7 +66,7 @@ class GenerateHeartbeatJob implements ShouldQueue
         $mem_total = (int)$mem["MemTotal"] * 1024;
         $mem_free  = (int)$mem["MemFree"] * 1024;
 
-        $dto             = new \Matth\EventStack\Common\DTO\HeartbeatDTO();
+        $dto             = new HeartbeatDTO();
         $dto->uptime_raw = $proc_uptime[0];
         $dto->uptime_str = $uptime;
         $dto->load_1m    = $load_1m;
@@ -78,8 +82,7 @@ class GenerateHeartbeatJob implements ShouldQueue
 
     public function handle(): void
     {
-        \Log::debug(__METHOD__);
-
-        $this->heartbeat->broadcast(\Matth\EventStack\System\Heartbeats\HeartbeatGuids::HEARTBEAT, override_hostname: $this->hostname);
+        ArtisanListener::printpid("broadcasting heartbeat");
+        $this->heartbeat->broadcast(HeartbeatGuids::HEARTBEAT, override_hostname: $this->hostname);
     }
 }

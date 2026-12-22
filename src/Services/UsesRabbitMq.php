@@ -20,12 +20,12 @@ trait UsesRabbitMq
             $connection = new AMQPStreamConnection($host, $port, $user, $pass, $vhost);
         }
         catch (AMQPIOException $e) {
-            print "ERROR: Could not connect to host [$host]:[$port]\n";
+            print "ERROR (3): Could not connect to host [$host]:[$port]\n";
             exit(1);
         }
         catch (AMQPConnectionClosedException $e) {
             $msg = $e->getMessage();
-            print "ERROR: AMQPConnectionClosedException: $msg\n";
+            print "ERROR (4): AMQPConnectionClosedException: $msg\n";
             print $e->getCode() . "\n";
             print get_class($e) . "\n";
 
@@ -41,7 +41,7 @@ trait UsesRabbitMq
             exit(1);
         }
         catch (\Throwable $e) {
-            print "ERROR: " . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n";
+            print "ERROR (5): " . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n";
             print $e->getCode() . "\n";
             print get_class($e) . "\n";
             exit(1);
@@ -83,7 +83,7 @@ trait UsesRabbitMq
             $channel->basic_publish($msg, $exchange, $routing_label);
         }
         catch (\Throwable $e) {
-            print "ERROR: " . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n";
+            print "ERROR (6): " . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n";
             print $e->getCode() . "\n";
             print get_class($e) . "\n";
             exit(1);
@@ -120,7 +120,7 @@ trait UsesRabbitMq
                     $message->ack();
                 }
                 catch (\Throwable $e) {
-                    print "ERROR: Could not parse JSON: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine() . "\n";
+                    print "ERROR (7): Could not parse JSON: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine() . "\n";
                     $message->nack(TRUE);
 
                     return;
