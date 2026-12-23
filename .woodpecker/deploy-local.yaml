@@ -1,0 +1,30 @@
+# WoodpeckerCI
+#
+# Secrets referenced:
+#
+#   .env.prod
+#   ssh_deploy_username
+
+
+when:
+  - event: push
+    evaluate: '(CI_COMMIT_MESSAGE contains "[#mimas]")'
+
+steps:
+  - name: deploy-athena
+    image: bash
+    environment:
+      DEPLOY_DIR:       "/srv/eventstack/packages/m-a-t-t-h/eventstack-common"
+      TARGET_SERVER:    "athena"
+      REPO:             "git@github.com:m-a-t-t-h/eventstack-supervisor.git"
+      SSH_PRIVATE_KEY:  { from_secret: prod_server_1_ssh_key }
+      SSH_USERNAME:     { from_secret: ssh_deploy_username }
+      ENV_FILE:         { from_secret: .env.athena }
+
+    commands:
+      - mkdir -p ~/.ssh && echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && chmod 600 ~/.ssh/id_rsa
+      - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "
+          cd $DEPLOY_DIR \
+          git reset --hard HEAD \
+          git switch ${CI_COMMIT_BRANCH} \
+          git pull"

@@ -1,25 +1,19 @@
 {
-  "name": "m-a-t-t-h/eventstack-common",
-  "version": "0.1.1",
-  "autoload": {
-    "psr-4": {
-      "Matth\\EventStack\\Common\\": "./src"
-    }
-  },
-  "authors": [
-    {
-      "name": "m-a-t-t-h",
-      "email": "matt@hoskison.uk"
-    }
-  ],
-  "require": {
+  "$schema":     "https://getcomposer.org/schema.json",
+  "name":        "m-a-t-t-h/eventstack-common",
+  "type":        "project",
+  "description": "EventStack Common",
+  "keywords":    [ "eventstack" ],
+  "authors":     [ { "name": "Matt Hoskison", "email": "matt@hoskison.co.uk", "homepage": "https://matt.hoskison.co.uk", "role": "Developer, Maintainer, Chief Distributed Brainwave" } ],
+  "license":     "MIT",
+  "require":     {
     "php":                   "^8.5",
     "vlucas/phpdotenv":      "^5.8",
     "comlaude/laravel-amqp": "^2.3",
     "ext-pcntl":             "*",
-    "ext-posix": "*"
+    "ext-posix":             "*"
   },
-  "extra": {
+  "extra":       {
     "laravel": {
       "providers": [
         "Matth\\EventStack\\Common\\EventStackCommonProvider"
