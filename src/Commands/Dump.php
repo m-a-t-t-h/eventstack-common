@@ -42,7 +42,7 @@ class Dump extends ArtisanListener
         $this->source = $source;
     }
 
-    public function onLoopRestart(): bool
+    public function onLoopRestart($first_run): bool
     {
         return FALSE;
     }
