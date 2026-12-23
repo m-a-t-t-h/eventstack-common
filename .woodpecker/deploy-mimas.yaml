@@ -22,5 +22,7 @@ steps:
     commands:
       - mkdir -p ~/.ssh && echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && chmod 600 ~/.ssh/id_rsa
       - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "
-          cd /srv/eventstack/system/eventstack-frontend   && COMPOSER=composer.staging.json composer update &&
+          cd /srv/eventstack/system/eventstack-frontend   && COMPOSER=composer.staging.json composer update"
+
+      - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "        
           cd /srv/eventstack/system/eventstack-supervisor && COMPOSER=composer.staging.json composer update"
