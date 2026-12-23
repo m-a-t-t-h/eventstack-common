@@ -18,7 +18,6 @@ steps:
       REPO:             "git@github.com:m-a-t-t-h/eventstack-supervisor.git"
       SSH_PRIVATE_KEY:  { from_secret: prod_server_1_ssh_key }
       SSH_USERNAME:     { from_secret: ssh_deploy_username }
-      ENV_FILE:         { from_secret: .env.athena }
 
     commands:
       - mkdir -p ~/.ssh && echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && chmod 600 ~/.ssh/id_rsa
