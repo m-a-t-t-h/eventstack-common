@@ -9,7 +9,7 @@ when:
     evaluate: '(CI_COMMIT_MESSAGE contains "[#mimas]")'
 
 steps:
-  - name: deploy-athena
+  - name: deploy-mimas
     image: bash
     environment:
       DEPLOY_DIR:       "/srv/eventstack/packages/m-a-t-t-h/eventstack-common"
@@ -21,9 +21,5 @@ steps:
     commands:
       - mkdir -p ~/.ssh && echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && chmod 600 ~/.ssh/id_rsa
       - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "
-          [[ ! -d $DEPLOY_DIR ]] || mkdir -p /srv/eventstack/packages/m-a-t-t-h && 
-          [[   -d $DEPLOY_DIR ]] || git clone $REPO $DEPLOY_DIR && 
-          cd $DEPLOY_DIR && 
-          git reset --hard HEAD && 
-          git switch ${CI_COMMIT_BRANCH} && 
-          git pull"
+          cd /srv/eventstack/system/eventstack-frontend && composer update &&
+          cd /srv/eventstack/system/eventstack-supervisor && composer update"
