@@ -4,6 +4,7 @@
 #
 #   ssh_deploy_username
 
+
 when:
   - event: push
     evaluate: '(CI_COMMIT_MESSAGE contains "[#mimas]")'
