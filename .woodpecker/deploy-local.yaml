@@ -22,7 +22,7 @@ steps:
     commands:
       - mkdir -p ~/.ssh && echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && chmod 600 ~/.ssh/id_rsa
       - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "
-          cd $DEPLOY_DIR \
-          git reset --hard HEAD \
-          git switch ${CI_COMMIT_BRANCH} \
+          cd $DEPLOY_DIR && \
+          git reset --hard HEAD && \
+          git switch ${CI_COMMIT_BRANCH} && \
           git pull"
