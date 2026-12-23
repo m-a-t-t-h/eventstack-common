@@ -24,5 +24,6 @@ steps:
       - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "
           cd /srv/eventstack/system/eventstack-frontend   && COMPOSER=./composer.staging.json composer update"
 
-      - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "        
+
+      - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "     
           cd /srv/eventstack/system/eventstack-supervisor && COMPOSER=./composer.staging.json composer update"
