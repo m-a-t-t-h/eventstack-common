@@ -22,5 +22,5 @@ steps:
     commands:
       - mkdir -p ~/.ssh && echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && chmod 600 ~/.ssh/id_rsa
       - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "
-          cd /srv/eventstack/system/eventstack-frontend && composer update &&
-          cd /srv/eventstack/system/eventstack-supervisor && composer update"
+          cd /srv/eventstack/system/eventstack-frontend && COMPOSER=composer.athena.json composer update" # &&
+#          cd /srv/eventstack/system/eventstack-supervisor && composer update"
