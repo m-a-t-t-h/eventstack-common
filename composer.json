@@ -12,9 +12,11 @@
     }
   ],
   "require": {
-    "php": "^8.5",
-    "vlucas/phpdotenv": "^5.8",
-    "comlaude/laravel-amqp": "^2.3"
+    "php":                   "^8.5",
+    "vlucas/phpdotenv":      "^5.8",
+    "comlaude/laravel-amqp": "^2.3",
+    "ext-pcntl":             "*",
+    "ext-posix": "*"
   },
   "extra": {
     "laravel": {
