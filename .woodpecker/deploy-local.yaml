@@ -9,7 +9,6 @@ when:
   - event: push
     evaluate: '(CI_COMMIT_MESSAGE contains "[#mimas]")'
 
-
 steps:
   - name: deploy-athena
     image: bash
