@@ -4,13 +4,12 @@
 #
 #   ssh_deploy_username
 
-
 when:
   - event: push
     evaluate: '(CI_COMMIT_MESSAGE contains "[#mimas]")'
 
 steps:
-  - name: deploy-mimas
+  - name: deploy-mimas-athena
     image: bash
     environment:
       DEPLOY_DIR:       "/srv/eventstack/packages/m-a-t-t-h/eventstack-common"
@@ -22,5 +21,5 @@ steps:
     commands:
       - mkdir -p ~/.ssh && echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && chmod 600 ~/.ssh/id_rsa
       - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "
-          cd /srv/eventstack/system/eventstack-frontend && COMPOSER=composer.athena.json composer update" # &&
-#          cd /srv/eventstack/system/eventstack-supervisor && composer update"
+          cd /srv/eventstack/system/eventstack-frontend   && COMPOSER=composer.staging.json composer update &&
+          cd /srv/eventstack/system/eventstack-supervisor && COMPOSER=composer.staging.json composer update"
