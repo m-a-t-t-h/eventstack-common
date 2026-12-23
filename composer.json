@@ -6,6 +6,11 @@
   "keywords":    [ "eventstack" ],
   "authors":     [ { "name": "Matt Hoskison", "email": "matt@hoskison.co.uk", "homepage": "https://matt.hoskison.co.uk", "role": "Developer, Maintainer, Chief Distributed Brainwave" } ],
   "license":     "MIT",
+  "autoload":          {
+    "psr-4": {
+      "Matth\\EventStack\\Common\\": "./src"
+    }
+  },
   "require":     {
     "php":                   "^8.5",
     "vlucas/phpdotenv":      "^5.8",
