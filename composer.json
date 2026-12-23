@@ -1,5 +1,6 @@
 {
   "name": "m-a-t-t-h/eventstack-common",
+  "version": "0.1.1",
   "autoload": {
     "psr-4": {
       "Matth\\EventStack\\Common\\": "./src"
