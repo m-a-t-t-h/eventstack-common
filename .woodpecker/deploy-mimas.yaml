@@ -18,6 +18,7 @@ steps:
       SSH_PRIVATE_KEY:  { from_secret: prod_server_1_ssh_key }
       SSH_USERNAME:     { from_secret: ssh_deploy_username }
 
+
     commands:
       - mkdir -p ~/.ssh && echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && chmod 600 ~/.ssh/id_rsa
       - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "
