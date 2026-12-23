@@ -19,7 +19,7 @@ steps:
       SSH_USERNAME:     { from_secret: ssh_deploy_username }
     commands:
       - mkdir -p ~/.ssh && echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && chmod 600 ~/.ssh/id_rsa
-      - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "cd $DEPLOY_DIR && COMPOSER=./composer.staging.json composer update"
+      - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "cd $DEPLOY_DIR && git pull && COMPOSER=./composer.staging.json composer update"
 
   - name: update-athena-supervisor
     image: bash
@@ -30,4 +30,4 @@ steps:
       SSH_USERNAME:     { from_secret: ssh_deploy_username }
     commands:
       - mkdir -p ~/.ssh && echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && chmod 600 ~/.ssh/id_rsa
-      - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "cd $DEPLOY_DIR && COMPOSER=./composer.staging.json composer update"
+      - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "cd $DEPLOY_DIR && git pull && COMPOSER=./composer.staging.json composer update"
