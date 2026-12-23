@@ -2,7 +2,6 @@
 #
 # Secrets referenced:
 #
-#   .env.prod
 #   ssh_deploy_username
 
 when:
