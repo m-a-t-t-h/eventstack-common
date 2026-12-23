@@ -9,21 +9,25 @@ when:
     evaluate: '(CI_COMMIT_MESSAGE contains "[#mimas]")'
 
 steps:
-  - name: deploy-mimas-athena
+
+  - name: update-athena-frontend
     image: bash
     environment:
-      DEPLOY_DIR:       "/srv/eventstack/packages/m-a-t-t-h/eventstack-common"
+      DEPLOY_DIR:       "/srv/eventstack/system/eventstack-frontend"
       TARGET_SERVER:    "athena"
-      REPO:             "git@github.com:m-a-t-t-h/eventstack-common.git"
       SSH_PRIVATE_KEY:  { from_secret: prod_server_1_ssh_key }
       SSH_USERNAME:     { from_secret: ssh_deploy_username }
-
-
     commands:
       - mkdir -p ~/.ssh && echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && chmod 600 ~/.ssh/id_rsa
-      - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "
-          cd /srv/eventstack/system/eventstack-frontend   && COMPOSER=./composer.staging.json composer update"
+      - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "cd $DEPLOY_DIR && COMPOSER=./composer.staging.json composer update"
 
-
-      - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "     
-          cd /srv/eventstack/system/eventstack-supervisor && COMPOSER=./composer.staging.json composer update"
+  - name: update-athena-supervisor
+    image: bash
+    environment:
+      DEPLOY_DIR:       "/srv/eventstack/system/eventstack-supervisor"
+      TARGET_SERVER:    "athena"
+      SSH_PRIVATE_KEY:  { from_secret: prod_server_1_ssh_key }
+      SSH_USERNAME:     { from_secret: ssh_deploy_username }
+    commands:
+      - mkdir -p ~/.ssh && echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa && chmod 600 ~/.ssh/id_rsa
+      - ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa $SSH_USERNAME@$TARGET_SERVER "cd $DEPLOY_DIR && COMPOSER=./composer.staging.json composer update"
