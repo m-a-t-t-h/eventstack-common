@@ -51,7 +51,7 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
      */
     public function CanRunOn(string $hostname)
     {
-        if (env("APP_DEBUG")) return;
+     //   if (env("APP_DEBUG")) return;
 
         $placement = ServicePlacements::where("hostname", $hostname)
             ->where("service", $this->assert_service_name)
