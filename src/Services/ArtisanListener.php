@@ -75,6 +75,8 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
 
     public function handle()
     {
+        $loopctr              = 0;
+        $exit                 = FALSE;
         $hostname             = trim(`hostname`);
         $this->hostname       = $hostname;
         $this->listen_timeout = $this->option("timeout");
@@ -82,25 +84,20 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
         $this->setProcessTitle($this->service_name);
         $this->registerSignalHandlers();
 
+        EventStack::logServiceStatus(static::SERVICE_GUID, $this->service_name, EventStack::SERVICESTARTUP_INIT, hostname: $hostname);
 
-
-        /**
-         *      Allow the caller to do any initialisation required
-         */
+        // ---- Allow the caller to do any of its own required initialisation
+        //
         $this->init();
 
-        $exit = FALSE;
+        // ---- If it exists, immediately call the caller's onLoopRestart handler
+        //
         if (method_exists($this, "onLoopRestart")) {
             $exit = $this->onLoopRestart(TRUE);
         }
 
-        $loopctr = 0;
-
-        /**
-         *      Run the eventloop() until $exit is set to true
-         *
-         *      This happens for an explicit shutdown request or following a hard exception
-         */
+        // ---- Run the event loop until $exit is set
+        //
         while (!$exit) {
             $loopctr++;
 
@@ -118,23 +115,24 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
             }
 
             try {
-                EventStack::logServiceStatus(static::SERVICE_GUID, $this->service_name, EventStack::SERVICESTARTUP_INIT, hostname: $hostname);
                 $this->assertThat($this->service_name, static::SERVICE_GUID)->CanRunOn($hostname);
                 self::printpid("Entering eventloop [$loopctr]");
 
                 $this->eventloop();
+
+                EventStack::logServiceStatus(static::SERVICE_GUID, $this->service_name, EventStack::STATUS_RELOADING, hostname: $hostname);
             }
 
             catch (RuntimeExceeded $e) {
+                print "RuntimeExceeded\n";
                 if (method_exists($this, "onLoopRestart")) {
-                    $exit = $this->onLoopRestart(false);
+                    $exit = $this->onLoopRestart(FALSE);
                 } else {
                     // ---- If the child doesn't provide an onLoopRestart() method, assume it's a once-only job and exit
                     //
                     $exit = TRUE;
                 }
             }
-
 
             catch (ShutdownService $e) {
                 print "<------ 2 ShutdownService exception\n";
