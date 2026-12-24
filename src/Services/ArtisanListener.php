@@ -111,8 +111,6 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
                 //
                 pcntl_async_signals(TRUE);
                 pcntl_signal(SIGALRM, static function (): void { throw new RuntimeExceeded(); });
-
-                self::printpid("Setting alarm for [{$this->listen_timeout}]s");
                 pcntl_alarm($this->listen_timeout);
             }
 
