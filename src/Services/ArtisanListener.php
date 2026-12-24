@@ -51,6 +51,8 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
      */
     public function CanRunOn(string $hostname)
     {
+        if (env("APP_DEBUG")) return;
+
         $placement = ServicePlacements::where("hostname", $hostname)
             ->where("service", $this->assert_service_name)
             ->whereNull("shutdown_commanded")
@@ -84,7 +86,7 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
         $this->setProcessTitle($this->service_name);
         $this->registerSignalHandlers();
 
-        EventStack::logServiceStatus(static::SERVICE_GUID, $this->service_name, EventStack::SERVICESTARTUP_INIT, hostname: $hostname);
+        EventStack::logServiceStatus(static::SERVICE_GUID, $this->service_name, EventStack::SERVICESTARTUP_INIT, drone: $hostname);
 
         // ---- Allow the caller to do any of its own required initialisation
         //
@@ -120,7 +122,7 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
 
                 $this->eventloop();
 
-                EventStack::logServiceStatus(static::SERVICE_GUID, $this->service_name, EventStack::STATUS_RELOADING, hostname: $hostname);
+                EventStack::logServiceStatus(static::SERVICE_GUID, $this->service_name, EventStack::STATUS_RELOADING, drone: $hostname);
             }
 
             catch (RuntimeExceeded $e) {
@@ -145,12 +147,12 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
             }
             catch (\Throwable $e) {
                 $this->warn("ERROR (8): " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine());
-                EventStack::logServiceStatusFailure(static::SERVICE_GUID, $this->service_name, $e, hostname: $hostname);
+                EventStack::logServiceStatusFailure(static::SERVICE_GUID, $this->service_name, $e, drone: $hostname);
                 $exit = TRUE;
             }
         }
 
-        EventStack::logServiceStatus(static::SERVICE_GUID, $this->service_name, EventStack::STATUS_EXIT, hostname: $hostname);
+        EventStack::logServiceStatus(static::SERVICE_GUID, $this->service_name, EventStack::STATUS_EXIT, drone: $hostname);
         $this->info("Exit");
     }
 

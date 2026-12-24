@@ -42,4 +42,5 @@ class MagicGuids
     //                  8007:   eventstack-system-heartbeats
     //                  8008:   eventstack-deployer-service
     //                  8009:   eventstack-system-queuerunner
+    //                  800A:   eventstack-system-servicestatusupdates
 }

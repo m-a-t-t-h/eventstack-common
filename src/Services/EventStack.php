@@ -28,7 +28,9 @@ class EventStack
     {
 
         // ---- Temporarily disable split logging
-        $callback();return;
+        $callback();
+
+        return;
 
 
         //@unlink(storage_path("logs/eventstack-{$service_name}.log"));
@@ -56,40 +58,37 @@ class EventStack
         });
     }
 
-    public static function logPlacementRejected(string $service_guid, string $service_name, string $hostname)
+    public static function logPlacementRejected(string $service_guid, string $service_name, string $drone)
     {
-        EventStack::logServiceStatus($service_guid, $service_name, "rejected", $hostname, [
-            "error" => "Placement of " . $service_name . " rejected on " . $hostname,
-        ]);
-        RabbitMqLog::json($service_guid, ["event" => "startup", "service" => $service, "status" => EventStack::STATUS_REJECTED, ...array_merge($data, ["drone" => $hostname])], override_origin: $hostname, exchange: "x-eventstack-service-status");
+        EventStack::logServiceStatus(
+            service_guid: $service_guid,
+            service_name: $service_name,
+            service_status: EventStack::STATUS_REJECTED,
+            drone: $drone,
+            extra_event_data: [["error" => "Placement of " . $service_name . " rejected on " . $drone]]);
     }
 
-    public static function logServiceStatus(string $service_guid, string $service, string $status, string $hostname, array $data = [])
+    public static function logServiceStatusFailure(string $service_guid, string $service_name, \Throwable $exception, string $drone)
     {
-        Log::info("ServiceStatus: [$service] on [$hostname] status [$status]");
-        ServicePlacements::where("hostname", $hostname)->where("service", $service)->update(["status" => $status]);
-        RabbitMqLog::json($service_guid, ["event" => "startup", "service" => $service, "status" => $status, ...array_merge($data, ["drone" => $hostname])], override_origin: $hostname);
-        RabbitMqLog::json($service_guid, ["event" => "startup", "service" => $service, "status" => $status, ...array_merge($data, ["drone" => $hostname])], override_origin: $hostname, exchange: "x-eventstack-service-status");
+        EventStack::logServiceStatus(
+            service_guid: $service_guid,
+            service_name: $service_name,
+            service_status: EventStack::SERVICESTARTUP_FAIL,
+            drone: $drone,
+            extra_event_data: ["error" => $exception->getMessage(), "file" => $exception->getFile(), "line" => $exception->getLine()]);
     }
 
-    public static function logServiceStatusFailure(string $service_guid, string $service, \Throwable $exception, string $hostname)
+    public static function logServiceStatus(string $service_guid, string $service_name, string $service_status, string $drone, array $extra_event_data = [])
     {
-        ServicePlacements::where("hostname", $hostname)->where("service", $service)->update(["status" => EventStack::SERVICESTARTUP_FAIL]);
-        RabbitMqLog::json($service_guid, [
-            "event"     => "startup",
-            "service"   => $service,
-            "status"    => "failure",
-            "hostname"  => $hostname,
-            "exception" => get_class($exception),
-            "error"     => $exception->getMessage(),
-            "file"      => $exception->getFile(),
-            "line"      => $exception->getLine(),
-        ], override_origin: $hostname);
+        Log::info("ServiceStatus: [$service_name] on [$drone] status [$service_status]");
+        ServicePlacements::where("hostname", $drone)->where("service", $service_name)->update(["status" => $service_status]);
 
-
-        RabbitMqLog::json($service_guid, ["event" => "startup", "service" => $service, "status" => EventStack::SERVICESTARTUP_FAIL, ...array_merge(json_decode(json_encode($exception), TRUE), ["drone" => $hostname])], override_origin: $hostname, exchange: "x-eventstack-service-status");
-
+        $event_args = ["drone" => $drone, "service" => $service_name, "status" => $service_status, "service_guid" => $service_guid, ...$extra_event_data];
+        RabbitMqLog::json($service_guid, ["event" => "service-status", "payload" => $event_args], override_origin: $drone);
+        RabbitMqLog::json($service_guid, ["event" => "service-status", "payload" => $event_args], override_origin: $drone, exchange: "x-eventstack-service-status");
     }
+
+
 
     public static function generateGuid(): string
     {
