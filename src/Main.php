@@ -6,7 +6,7 @@ require_once("vendor/autoload.php");
 use Throwable;
 use Dotenv\Dotenv;
 use Matth\EventstackFeedZabbix\DTOs\ZabbixEventDto;
-use Matth\EventstackFeedZabbix\Services\UsesRabbitMq;
+use Matth\EventStack\Common\Services\UsesRabbitMq;
 use Matth\EventstackFeedZabbix\Events\ZabbixProblemEvent;
 use Matth\EventstackFeedZabbix\Events\ZabbixRecoveryEvent;
 

@@ -94,12 +94,15 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
             $exit = $this->onLoopRestart(TRUE);
         }
 
+        $loopctr = 0;
+
         /**
          *      Run the eventloop() until $exit is set to true
          *
          *      This happens for an explicit shutdown request or following a hard exception
          */
         while (!$exit) {
+            $loopctr++;
 
             $this->registerSignalHandlers();
 
@@ -117,13 +120,12 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
             try {
                 EventStack::logServiceStatus(static::SERVICE_GUID, $this->service_name, EventStack::SERVICESTARTUP_INIT, hostname: $hostname);
                 $this->assertThat($this->service_name, static::SERVICE_GUID)->CanRunOn($hostname);
-                self::printpid("Entering eventloop");
+                self::printpid("Entering eventloop [$loopctr]");
 
                 $this->eventloop();
             }
 
             catch (RuntimeExceeded $e) {
-                self::printpid("runtimeexceeded");
                 if (method_exists($this, "onLoopRestart")) {
                     $exit = $this->onLoopRestart(false);
                 } else {
@@ -190,7 +192,6 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
                     $this->assertThat($this->service_name, static::SERVICE_GUID)->CanRunOn($hostname);
 
                     if (method_exists($this, "onMessage")) {
-                        print "Calling " . get_class($this) . "::onMessage\n";
                         $status = $this->onMessage($headers, $payload, $hostname);
                         if ($status === EventStack::STATUS_EXIT) {
                             $shutdownRequested = TRUE;
