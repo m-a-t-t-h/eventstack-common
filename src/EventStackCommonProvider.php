@@ -8,7 +8,7 @@ class EventStackCommonProvider extends ServiceProvider
     {
         if ($this->app->runningInConsole()) {
             $this->commands([
-                \Matth\EventStack\Common\Commands\Dump::class,
+                \Matth\EventStack\Common\Commands\ListenDumpBroadcast::class,
                 \Matth\EventStack\Common\Commands\ServicePlacement::class,
                 \Matth\EventStack\Common\Commands\ServicesList::class,
             ]);

@@ -1,5 +1,6 @@
 <?php namespace Matth\EventStack\Common\Commands;
 
+use Matth\EventStack\Common\DTO\MagicGuids;
 use Matth\EventStack\Common\Services\RabbitMq\Queue;
 use Matth\EventStack\Common\Services\RabbitMq\Stream;
 use Matth\EventStack\Common\Services\ArtisanListener;
@@ -7,13 +8,13 @@ use Matth\EventStack\Common\Services\ArtisanListener;
 /**
  * Dump all messages landing on the specified queue/stream
  */
-class Dump extends ArtisanListener
+class ListenDumpBroadcast extends ArtisanListener
 {
     public const LOOP_TIMEOUT = 4;
-    public const SERVICE_GUID = \Matth\EventStack\Common\DTO\MagicGuids::LISTEN_DUMP;
+    public const SERVICE_GUID = MagicGuids::LISTEN_DUMP;
     public string $service_name = "dump";
 
-    protected $signature = "eventstack:listen:dump { --queue=} {--stream=s-eventstack-logs} {--nojson} {--timeout=}";
+    protected $signature = "eventstack:listen:dump-broadcast { --queue=} {--stream=s-eventstack-logs} {--nojson} {--timeout=}";
 
     public function init()
     {
