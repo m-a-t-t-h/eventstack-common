@@ -58,7 +58,7 @@ class Queue extends RabbitMQ
             return TRUE;
         }
         finally {
-            $connection->close();
+            if ($connection) $connection->close();
         }
     }
 
