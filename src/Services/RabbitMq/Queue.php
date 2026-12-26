@@ -1,9 +1,15 @@
 <?php namespace Matth\EventStack\Common\Services\RabbitMq;
 
+use Throwable;
+use Exception;
+use InvalidArgumentException;
 use PhpAmqpLib\Wire\AMQPTable;
 use ComLaude\Amqp\AmqpFactory;
 use ComLaude\Amqp\Facades\Amqp;
+use Illuminate\Database\QueryException;
+use Matth\EventStack\Common\DTO\MagicGuids;
 use Matth\EventStack\Common\Services\EventStack;
+use Matth\EventStack\Common\Services\RabbitMqLog;
 use PhpAmqpLib\Exception\AMQPProtocolChannelException;
 use Matth\EventStack\Common\Exceptions\ShutdownService;
 use Matth\EventStack\Common\Exceptions\RuntimeExceeded;
@@ -100,10 +106,10 @@ class Queue extends RabbitMQ
     public function listen(callable $callback, ?array $filters = [], $timeout = 0, $invocation_id = "", $verbose = FALSE)
     {
         if (!$this->name) {
-            throw new \Exception("name not defined");
+            throw new Exception("name not defined");
         }
         if (!$this->exists()) {
-            throw new \Exception("{$this->name} does not exist");
+            throw new Exception("{$this->name} does not exist");
         }
 
         $consumer_tag = RabbitMQ::generateConsumerTag($invocation_id);
@@ -191,7 +197,8 @@ class Queue extends RabbitMQ
                 catch (ShutdownService $e) {
                     throw $e;
                 }
-                catch (\Throwable $e) {
+
+                catch (Throwable $e) {
                     Amqp::acknowledge($message, $args);
 
                     print "ERROR (9) in queue listener: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine() . "\n";
@@ -206,13 +213,14 @@ class Queue extends RabbitMQ
                     print "\n";
                     print_r($body);
                     print "\n";
-                    exit(1);
+
+                    throw $e;
                 }
 
                 return $this->client_response;
             }, $args);
         }
-        catch (\InvalidArgumentException $e) {
+        catch (InvalidArgumentException $e) {
             if (str_contains($e->getMessage(), 'consumer tag is already registered')) {
                 dd("Consumer tag collision");
             } else {
@@ -220,16 +228,32 @@ class Queue extends RabbitMQ
             }
         }
 
+            // ---- Shutdown command detected for this service on this drone
+            //
         catch (ShutdownService $e) {
             throw $e;
         }
+
+            // ---- Service not scheduled/authorised for execution on this drone
+            //
         catch (InvalidPlacementException $e) {
             throw $e;
         }
+
+            // ---- Regular clock tick timeout, on a frequency set by the caller
+            //
         catch (RuntimeExceeded $e) {
             throw $e;
         }
-        catch (\Throwable $e) {
+
+            // ---- Likely the DB shut down during testing. Log the error and sleep for a while.
+            //
+        catch (QueryException $e) {
+            RabbitMqLog::json(MagicGuids::RABBITMQ_QUEUE, ["event" => "exception", "error" => $e->getMessage(), "file" => $e->getFile(), "line" => $e->getLine()]);
+            sleep(20);
+        }
+
+        catch (Throwable $e) {
             print "ERROR (2): " . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n";
             print $e->getCode() . "\n";
             print get_class($e) . "\n";

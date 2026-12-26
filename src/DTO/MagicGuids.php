@@ -14,6 +14,11 @@ class MagicGuids
     //
     // ---- Component 8000:     artisan eventstack:supervisor
     //
+    public const RABBITMQ       = "01a256e1-06bd-72eb-C0FE-000000f30000";
+    public const RABBITMQ_QUEUE = "01a256e1-06bd-72eb-C0FE-000000f30001";
+    //
+    // ---- Component 8000:     artisan eventstack:supervisor
+    //
     public const  SUPERVISOR                  = "01a256e1-06bd-72eb-8000-000000000000";
     public const  SUPERVISOR_RESTARTING       = "01a256e1-06bd-72eb-8000-000000000001";
     public const  SUPERVISOR_INCOMING_REQUEST = "01a256e1-06bd-72eb-8000-000000000010";
