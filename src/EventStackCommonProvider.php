@@ -1,6 +1,10 @@
 <?php namespace Matth\EventStack\Common;
 
 use Illuminate\Support\ServiceProvider;
+use Matth\EventStack\Common\Commands\ServicesList;
+use Matth\EventStack\Common\Commands\SetupRabbitMQ;
+use Matth\EventStack\Common\Commands\ServicePlacement;
+use Matth\EventStack\Common\Commands\ListenDumpBroadcast;
 
 class EventStackCommonProvider extends ServiceProvider
 {
@@ -8,12 +12,16 @@ class EventStackCommonProvider extends ServiceProvider
     {
         if ($this->app->runningInConsole()) {
             $this->commands([
-                \Matth\EventStack\Common\Commands\ListenDumpBroadcast::class,
-                \Matth\EventStack\Common\Commands\ServicePlacement::class,
-                \Matth\EventStack\Common\Commands\ServicesList::class,
+                ListenDumpBroadcast::class,
+                SetupRabbitMQ::class,
+                ServicePlacement::class,
+                ServicesList::class,
             ]);
         }
+    }
 
-        // ---- Register listeners for queue:work
+    public function register()
+    {
+        $this->app->bind("my.key", fn() => config("my.key", "1234"));
     }
 }

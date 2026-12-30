@@ -84,7 +84,7 @@ class EventStack
         ServicePlacements::where("hostname", $drone)->where("service", $service_name)->update(["status" => $service_status]);
 
         $event_args = ["drone" => $drone, "service" => $service_name, "status" => $service_status, "service_guid" => $service_guid, ...$extra_event_data];
-        RabbitMqLog::json($service_guid, ["event" => "service-status", "payload" => $event_args], override_origin: $drone);
+        //RabbitMqLog::json($service_guid, ["event" => "service-status", "payload" => $event_args], override_origin: $drone);
         RabbitMqLog::json($service_guid, ["event" => "service-status", "payload" => $event_args], override_origin: $drone, exchange: "x-eventstack-service-status");
     }
 

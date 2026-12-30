@@ -1,5 +1,8 @@
 <?php namespace Matth\EventStack\Common\Services;
 
+use Log;
+use Throwable;
+use Exception;
 use AllowDynamicProperties;
 use Illuminate\Console\Command;
 use Matth\EventStack\Common\DTO\MagicGuids;
@@ -11,7 +14,8 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
 
 #[AllowDynamicProperties] abstract class ArtisanListener extends Command
 {
-    use \Matth\EventStack\Common\Services\UsesRabbitMq;
+    use UsesRabbitMq;
+    use SetsProcessName;
 
     public string    $service_name;
     public string    $service_short_name;
@@ -19,6 +23,10 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
     private string   $assert_service_name;
     private string   $assert_service_guid;
     protected string $hostname;
+
+    abstract protected function init();
+
+    abstract protected function onMessage(array $headers, mixed $payload, string $hostname);
 
     /**
      * Set the name of the service to assert that it CanRunOn() this node
@@ -47,16 +55,21 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
      * @param string $hostname
      *
      * @return void
-     * @throws \Exception
+     * @throws Exception
      */
     public function CanRunOn(string $hostname)
     {
-     //   if (env("APP_DEBUG")) return;
+        try {
+            $placement = ServicePlacements::where("hostname", $hostname)
+                ->where("service", $this->assert_service_name)
+                ->whereNull("shutdown_commanded")
+                ->first();
+        }
+        catch (Throwable $e) {
+            print "ERROR (10): " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine() . "\n";
 
-        $placement = ServicePlacements::where("hostname", $hostname)
-            ->where("service", $this->assert_service_name)
-            ->whereNull("shutdown_commanded")
-            ->first();
+            return;
+        }
 
         if (!$placement) {
             EventStack::logServiceStatus($this->assert_service_guid, $this->assert_service_name, EventStack::SERVICESTARTUP_FAIL, $hostname, [
@@ -68,12 +81,6 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
             throw new InvalidPlacementException($hostname, $this->assert_service_name);
         }
     }
-
-    abstract protected function init();
-
-    abstract protected function onMessage(array $headers, mixed $payload, string $hostname);
-
-    use SetsProcessName;
 
     public function handle()
     {
@@ -92,18 +99,13 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
         //
         $this->init();
 
-        // ---- If it exists, immediately call the caller's onLoopRestart handler
-        //
-        if (method_exists($this, "onLoopRestart")) {
-            $exit = $this->onLoopRestart(TRUE);
-        }
-
         // ---- Run the event loop until $exit is set
         //
         while (!$exit) {
             $loopctr++;
 
             $this->registerSignalHandlers();
+            $exit = $this->invokeCallerLoopHandler();
 
             if ($this->listen_timeout) {
                 //
@@ -118,22 +120,11 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
 
             try {
                 $this->assertThat($this->service_name, static::SERVICE_GUID)->CanRunOn($hostname);
-                self::printpid("Entering eventloop [$loopctr]");
-
                 $this->eventloop();
-
                 EventStack::logServiceStatus(static::SERVICE_GUID, $this->service_name, EventStack::STATUS_RELOADING, drone: $hostname);
             }
 
             catch (RuntimeExceeded $e) {
-                print "RuntimeExceeded\n";
-                if (method_exists($this, "onLoopRestart")) {
-                    $exit = $this->onLoopRestart(FALSE);
-                } else {
-                    // ---- If the child doesn't provide an onLoopRestart() method, assume it's a once-only job and exit
-                    //
-                    $exit = TRUE;
-                }
             }
 
             catch (ShutdownService $e) {
@@ -145,7 +136,7 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
                 $this->warn($e->getMessage());
                 $exit = TRUE;
             }
-            catch (\Throwable $e) {
+            catch (Throwable $e) {
                 $this->warn("ERROR (8): " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine());
                 EventStack::logServiceStatusFailure(static::SERVICE_GUID, $this->service_name, $e, drone: $hostname);
                 $exit = TRUE;
@@ -174,6 +165,19 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
         pcntl_signal(SIGTERM, $handleShutdown);
     }
 
+    private function invokeCallerLoopHandler($is_first = FALSE): bool
+    {
+        $exit = FALSE;
+
+        self::printpid("-------- loop restarting - [" . $this->service_name . "] - [" . $this->listen_timeout . "]");
+
+        if (method_exists($this, "onLoopRestart")) {
+            $exit = $this->onLoopRestart($is_first);
+        }
+
+        return $exit;
+    }
+
     private function eventloop()
     {
         // ---- The first thing we do is to prepare to handle the shutting the process down.
@@ -183,25 +187,26 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
         $service_name      = $this->service_name;
         $shutdownRequested = FALSE;
 
-
         while (!$shutdownRequested) {
             EventStack::logServiceStatus(static::SERVICE_GUID, $this->service_name, EventStack::SERVICESTARTUP, $hostname);
 
             if (isset($this->source)) {
-                $this->source->listen(function ($payload, $headers) use ($hostname, &$shutdownRequested) {
-                    $this->assertThat($this->service_name, static::SERVICE_GUID)->CanRunOn($hostname);
+                $this->source->listen(
+                    function ($payload, $headers) use ($hostname, &$shutdownRequested) {
+                        $this->assertThat($this->service_name, static::SERVICE_GUID)->CanRunOn($hostname);
 
-                    if (method_exists($this, "onMessage")) {
-                        $status = $this->onMessage($headers, $payload, $hostname);
-                        if ($status === EventStack::STATUS_EXIT) {
-                            $shutdownRequested = TRUE;
+                        if (method_exists($this, "onMessage")) {
+                            $status = $this->onMessage($headers, $payload, $hostname);
+                            if ($status === EventStack::STATUS_EXIT) {
+                                $shutdownRequested = TRUE;
+                            }
+                        } else {
+                            print "(" . $this->service_name . " does not defined onMessage)\n";
+                            Log::error(static::class . " does not define onMessage\n");
                         }
-                    } else {
-                        \Log::error(static::class . " does not define onMessage\n");
-                    }
-                }, timeout: $this->listen_timeout);
+                    }, timeout: $this->listen_timeout);
             } else {
-                $this->onLoopRestart(FALSE);
+                $this->invokeCallerLoopHandler();
             }
 
             if (!$shutdownRequested) {

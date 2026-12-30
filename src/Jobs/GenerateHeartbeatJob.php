@@ -1,20 +1,24 @@
 <?php namespace Matth\EventStack\Common\Jobs;
 
-use Matth\EventStack\Common\DTO\MagicGuids;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
 use Matth\EventStack\Common\DTO\HeartbeatDTO;
 use Matth\EventStack\Common\DTO\EventStackEvent;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Matth\EventStack\Common\Services\EventStack;
+use Matth\EventStack\Common\Services\RabbitMqLog;
 use Matth\EventStack\Common\Services\ArtisanListener;
 use Matth\EventStack\System\Heartbeats\HeartbeatGuids;
 
 /**
+ *  Generate a heartbeat with a snapshot of vital data
  *
+ *  This is in eventstack-common rather than eventstack-system-heartbeats to avoid an additional
+ *  depenency on consumers just simply needing to generate a heartbeat and be gone.
  */
 class GenerateHeartbeatJob implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, Dispatchable;
 
     public string          $timestamp;
     public string          $hostname;
@@ -22,8 +26,31 @@ class GenerateHeartbeatJob implements ShouldQueue
 
     public function __construct()
     {
-        $this->hostname = EventStack::hostname();
+        $this->hostname  = EventStack::hostname();
+        $this->heartbeat = new EventStackEvent("heartbeat", $this->hostname, self::vitals());
+    }
 
+    public function handle(): void
+    {
+        $destination_exchange = "x-eventstack-service-status";
+        ArtisanListener::printpid("broadcasting heartbeat");
+
+        try {
+            // ---- Broadcast to UI
+            //
+            $this->heartbeat->broadcast(HeartbeatGuids::HEARTBEAT, override_hostname: $this->hostname);
+
+            // ---- Send to RabbitMQ event log
+            //
+            RabbitMqLog::json(HeartbeatGuids::HEARTBEAT, ["event" => "heartbeat", "payload" => $this->heartbeat], override_origin: $this->hostname, exchange: $destination_exchange);
+        }
+        catch (\Throwable $e) {
+            ArtisanListener::printpid("ERROR (11): " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine());
+        }
+    }
+
+    protected function vitals(): HeartbeatDTO
+    {
         // ---- Calculate string representation of uptime
         //
         $proc_uptime      = @file_get_contents('/proc/uptime');
@@ -57,7 +84,6 @@ class GenerateHeartbeatJob implements ShouldQueue
 
         foreach ($mem_lines as $i) {
             $parts = explode(":", $i);
-
             if (count($parts) === 2) {
                 $mem[$parts[0]] = trim($parts[1]);
             }
@@ -67,6 +93,7 @@ class GenerateHeartbeatJob implements ShouldQueue
         $mem_free  = (int)$mem["MemFree"] * 1024;
 
         $dto             = new HeartbeatDTO();
+        $dto->hostname   =
         $dto->uptime_raw = $proc_uptime[0];
         $dto->uptime_str = $uptime;
         $dto->load_1m    = $load_1m;
@@ -75,14 +102,8 @@ class GenerateHeartbeatJob implements ShouldQueue
         $dto->ip_addr    = $ip_addr;
         $dto->mem_free   = $mem_free;
         $dto->mem_total  = $mem_total;
-        $dto->last_seen = date("Y-m-d H:i:s");
+        $dto->last_seen  = date("Y-m-d H:i:s");
 
-        $this->heartbeat = new EventStackEvent("Heartbeat", $dto);
-    }
-
-    public function handle(): void
-    {
-        ArtisanListener::printpid("broadcasting heartbeat");
-        $this->heartbeat->broadcast(HeartbeatGuids::HEARTBEAT, override_hostname: $this->hostname);
+        return $dto;
     }
 }

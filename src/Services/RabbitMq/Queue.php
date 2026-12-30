@@ -10,6 +10,7 @@ use Illuminate\Database\QueryException;
 use Matth\EventStack\Common\DTO\MagicGuids;
 use Matth\EventStack\Common\Services\EventStack;
 use Matth\EventStack\Common\Services\RabbitMqLog;
+use Matth\EventStack\Common\Exceptions\NoSuchQueue;
 use PhpAmqpLib\Exception\AMQPProtocolChannelException;
 use Matth\EventStack\Common\Exceptions\ShutdownService;
 use Matth\EventStack\Common\Exceptions\RuntimeExceeded;
@@ -109,7 +110,7 @@ class Queue extends RabbitMQ
             throw new Exception("name not defined");
         }
         if (!$this->exists()) {
-            throw new Exception("{$this->name} does not exist");
+            throw new NoSuchQueue($this->name);
         }
 
         $consumer_tag = RabbitMQ::generateConsumerTag($invocation_id);

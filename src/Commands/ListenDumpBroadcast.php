@@ -21,13 +21,13 @@ class ListenDumpBroadcast extends ArtisanListener
         $queue  = $this->option("queue");
         $stream = $this->option("stream");
 
+
         if (!$queue && !$stream) {
             $this->error("Must specify one or t'tother of --stream= or --queue=");
             exit(1);
         }
         if ($queue && $stream) {
-            $this->error("Can specify only one of --stream= or --queue=");
-            exit(1);
+            $stream = NULL;
         }
         if ($queue) {
             $this->info("Listening for messages on queue $queue");
